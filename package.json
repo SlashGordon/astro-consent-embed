@@ -1,0 +1,82 @@
+{
+  "name": "astro-consent-embed",
+  "version": "0.1.0",
+  "description": "GDPR-friendly YouTube embeds for Astro: the thumbnail, title and channel are fetched at build time and served from your own domain. YouTube loads only after the visitor agrees.",
+  "keywords": [
+    "astro",
+    "astro-integration",
+    "astro-component",
+    "withastro",
+    "youtube",
+    "video",
+    "embed",
+    "facade",
+    "consent",
+    "gdpr",
+    "dsgvo",
+    "privacy"
+  ],
+  "homepage": "https://github.com/SlashGordon/astro-consent-embed#readme",
+  "bugs": {
+    "url": "https://github.com/SlashGordon/astro-consent-embed/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SlashGordon/astro-consent-embed.git"
+  },
+  "license": "MIT",
+  "author": "SlashGordon",
+  "type": "module",
+  "sideEffects": [
+    "*.css",
+    "*.astro",
+    "./src/client/*"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./components": "./src/components/index.ts",
+    "./components/*": "./src/components/*",
+    "./styles.css": "./src/styles/consent-embed.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsup && tsc -p tsconfig.build.json",
+    "dev": "tsup --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "check:privacy": "node scripts/check-privacy.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "demo": "npm --prefix demo run dev",
+    "demo:build": "npm --prefix demo run build",
+    "prepare": "git config core.hooksPath .githooks || true && npm run build"
+  },
+  "peerDependencies": {
+    "astro": ">=7.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.4.1",
+    "astro": "^7.4.0",
+    "playwright": "^1.63.0",
+    "prettier": "^3.9.6",
+    "prettier-plugin-astro": "^1.0.0",
+    "tsup": "^9.0.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

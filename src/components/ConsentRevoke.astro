@@ -1,0 +1,39 @@
+---
+/**
+ * A button for the privacy policy page: it removes the remembered consent, so
+ * every embed asks again before it loads. Withdrawing consent must be as easy
+ * as giving it (Art. 7 (3) GDPR). Without `provider` it covers all providers.
+ */
+import config from 'virtual:astro-consent-embed/config';
+import { pickText } from '../internal/i18n.js';
+import '../styles/consent-embed.css';
+
+export interface Props {
+  locale?: string;
+  /** Button text. Default: the integration's `text.revokeLabel`. */
+  label?: string;
+  /** Only this provider, e.g. `'youtube'`. Default: all providers. */
+  provider?: string;
+  class?: string;
+}
+
+const locale = Astro.props.locale ?? config.locale;
+const label = Astro.props.label ?? pickText(config.text.revokeLabel, locale);
+const done = pickText(config.text.revokedLabel, locale);
+---
+
+<div class:list={['ace-revoke', Astro.props.class]}>
+  <button
+    type="button"
+    class="ace__btn ace-revoke__btn"
+    data-ace-revoke={config.consentKey}
+    data-ace-provider={Astro.props.provider}
+  >
+    {label}
+  </button>
+  <p class="ace-revoke__status" role="status" data-ace-revoked={done}></p>
+</div>
+
+<script>
+  import '../client/runtime.ts';
+</script>

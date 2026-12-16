@@ -1,0 +1,22 @@
+{
+  "name": "astro-consent-embed-demo",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:lib": "npm --prefix .. run build",
+    "dev": "npm run build:lib && astro dev --host 127.0.0.1",
+    "build": "npm run build:lib && astro build",
+    "preview": "astro preview --host 127.0.0.1"
+  },
+  "dependencies": {
+    "astro": "^7.4.13",
+    "astro-consent-embed": "file:.."
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

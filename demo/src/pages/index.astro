@@ -1,0 +1,50 @@
+---
+import { YouTube } from 'astro-consent-embed/components';
+import Demo from '../layouts/Demo.astro';
+import poster from '../assets/poster.jpg';
+---
+
+<Demo title="astro-consent-embed demo">
+  <h1>YouTube without a request to Google on page load</h1>
+  <p>
+    Title, channel and thumbnail below were fetched while the site was built. The thumbnails are
+    served from this site. Click play to see the consent panel.
+  </p>
+
+  <YouTube id="aqz-KE-bpKQ" priority />
+
+  <h2>Two in a grid</h2>
+  <p>
+    Sintel has no HD thumbnail on YouTube, so the build crops the 4:3 one to 16:9. The bars that
+    remain belong to the films, which are wider than 16:9. The second video starts at 1:30 because
+    its URL says <code>t=90</code>.
+  </p>
+  <div class="grid">
+    <YouTube id="eRsGyueVLvQ" sizes="(min-width: 52rem) 25rem, 100vw" />
+    <YouTube
+      id="https://www.youtube.com/watch?v=R6MlUcmOul8&t=90"
+      title="Tears of Steel (from 1:30)"
+      sizes="(min-width: 52rem) 25rem, 100vw"
+    />
+  </div>
+
+  <h2>Without the consent panel</h2>
+  <p>
+    With <code>consent={'{false}'}</code> the first click loads the player. The notice stays.
+  </p>
+  <YouTube id="aqz-KE-bpKQ" consent={false} duration="10:34" />
+
+  <h2>Own poster and structured data</h2>
+  <p>
+    <code>poster</code> takes an imported image instead of YouTube's thumbnail. With an upload date
+    (from the Data API or the <code>uploadDate</code> prop) the component also writes VideoObject
+    JSON-LD.
+  </p>
+  <YouTube
+    id="R6MlUcmOul8"
+    poster={poster}
+    uploadDate="2013-09-26"
+    duration="PT12M14S"
+    description="Tears of Steel, the fourth open movie of the Blender Foundation."
+  />
+</Demo>

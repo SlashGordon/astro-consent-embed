@@ -1,0 +1,24 @@
+node_modules/
+dist/
+coverage/
+
+# Astro
+.astro/
+
+# The demo's video cache (demo/.cache/astro-consent-embed/videos.json) is
+# committed on purpose, like the one a site keeps: builds run without network
+# calls for metadata once a video is in it.
+
+# misc
+*.log
+*.tgz
+.DS_Store
+.env
+.env.*
+!.env.example
+
+# Agent skills / tooling, local only
+.claude/
+.agents/
+agent/
+skills-lock.json

@@ -1,0 +1,235 @@
+---
+/**
+ * A YouTube video as a click-to-load facade.
+ *
+ * At build time the component fetches the title and channel (and, with an API
+ * key, upload date and duration), lets Astro download the thumbnail and
+ * converts it into a local, responsive image. The page itself loads nothing
+ * from Google. The player from youtube-nocookie.com only loads after the
+ * visitor clicks play and agrees in the consent panel.
+ */
+import type { ImageMetadata } from 'astro';
+import { getImage } from 'astro:assets';
+import config from 'virtual:astro-consent-embed/config';
+import { DEFAULT_TEXT, PRIVACY_SENTENCE } from '../options.js';
+import { escapeHtml, fillTemplate, pickText } from '../internal/i18n.js';
+import { parseStartTime, parseTimeValue, parseVideoId } from '../internal/video-id.js';
+import { getVideoInfo } from '../internal/metadata.js';
+import { YOUTUBE, consentStorageKey } from '../internal/providers.js';
+import { formatDuration, parseDurationInput, parseIsoDuration } from '../internal/duration.js';
+import {
+  embedUrl,
+  jsonForScript,
+  parseAspect,
+  usableWidths,
+  videoObject,
+  watchUrl,
+} from '../internal/embed.js';
+import '../styles/consent-embed.css';
+
+type ImageInput = ImageMetadata | Promise<{ default: ImageMetadata }>;
+
+export interface Props {
+  /** Video id or any YouTube URL (watch, youtu.be, shorts, embed). A `t=` in the URL sets `start`. */
+  id: string;
+  /** Overrides the title from YouTube. */
+  title?: string;
+  /** For the VideoObject JSON-LD. Default: the description from the Data API, else the title. */
+  description?: string;
+  /** ISO 8601 date for the JSON-LD, when there is no API key. */
+  uploadDate?: string;
+  /** Seconds, ISO 8601 (`PT4M5S`) or `4:05`, for the badge when there is no API key. */
+  duration?: number | string;
+  /** Your own thumbnail instead of YouTube's, e.g. `import poster from '../assets/trailer.jpg'`. */
+  poster?: ImageInput;
+  /** Aspect ratio of the facade and player. Default `16/9`; `9/16` for Shorts. */
+  aspect?: string | number;
+  /** Start time: seconds or `1m30s`. */
+  start?: number | string;
+  /** Extra player parameters for this video, e.g. `{ loop: 1, playlist: id }`. */
+  params?: Record<string, string | number | boolean>;
+  locale?: string;
+  /** Overrides the integration's `consent` option. */
+  consent?: boolean;
+  /** Load the thumbnail eagerly with high priority (a video above the fold). */
+  priority?: boolean;
+  widths?: number[];
+  sizes?: string;
+  showChannel?: boolean;
+  showDuration?: boolean;
+  structuredData?: boolean;
+  class?: string;
+}
+
+const props = Astro.props;
+const locale = props.locale ?? config.locale;
+const provider = { provider: YOUTUBE.name, company: YOUTUBE.company };
+const t = (key: keyof typeof config.text, values: Record<string, string> = {}) =>
+  fillTemplate(pickText(config.text[key], locale), { ...provider, ...values });
+
+const id = parseVideoId(props.id);
+if (!id) {
+  throw new Error(`[astro-consent-embed] "${props.id}" is not a YouTube video id or URL.`);
+}
+const start = props.start != null ? parseTimeValue(props.start) : parseStartTime(props.id);
+
+const info = await getVideoInfo(id, {
+  cachePath: `${config.cacheDir}/${YOUTUBE.id}.json`,
+  refresh: config.refresh,
+  offline: config.offline,
+});
+
+const title = props.title ?? info?.title ?? t('fallbackTitle');
+const channel = (props.showChannel ?? config.showChannel) ? info?.channel : null;
+const durationSeconds = parseDurationInput(props.duration) ?? parseIsoDuration(info?.duration);
+const showDuration = (props.showDuration ?? config.showDuration) && Boolean(durationSeconds);
+const aspect = parseAspect(props.aspect);
+const portrait = aspect < 1;
+
+// --- Thumbnail ----------------------------------------------------------------
+// YouTube letterboxes 16:9 videos into its 4:3 thumbnails (sddefault, hqdefault).
+// Cropping with fit: 'cover' to the facade's aspect ratio cuts the black bars off.
+let poster: Awaited<ReturnType<typeof getImage>> | null = null;
+let posterSrc: string | ImageMetadata | null = null;
+let sourceWidth = 0;
+let sourceHeight = 0;
+if (props.poster) {
+  const resolved = await props.poster;
+  const meta = 'default' in resolved ? resolved.default : resolved;
+  posterSrc = meta;
+  sourceWidth = meta.width;
+  sourceHeight = meta.height;
+} else if (info?.thumbnail) {
+  posterSrc = info.thumbnail.url;
+  sourceWidth = info.thumbnail.width;
+  const letterboxed = Math.abs(info.thumbnail.width / info.thumbnail.height - 4 / 3) < 0.01;
+  sourceHeight = letterboxed ? Math.round((info.thumbnail.width * 9) / 16) : info.thumbnail.height;
+}
+if (posterSrc) {
+  const maxWidth = Math.floor(Math.min(sourceWidth, sourceHeight * aspect));
+  const widths = usableWidths(props.widths ?? config.widths, maxWidth);
+  const width = widths[widths.length - 1];
+  poster = await getImage({
+    src: posterSrc,
+    width,
+    height: Math.round(width / aspect),
+    widths,
+    sizes: props.sizes ?? config.sizes,
+    fit: 'cover',
+    position: 'center',
+    format: config.format,
+    priority: props.priority ?? false,
+  });
+}
+
+// --- Texts ----------------------------------------------------------------------
+const privacyUrl = config.privacyUrl ? pickText(config.privacyUrl, locale) : '';
+const consentTemplate = pickText(config.text.consentText, locale);
+// The default text gets a privacy link when `privacyUrl` is set. Own texts
+// place it themselves with `{privacyUrl}`.
+const usesDefaultText =
+  JSON.stringify(config.text.consentText) === JSON.stringify(DEFAULT_TEXT.consentText);
+const privacySentence = privacyUrl && usesDefaultText ? pickText(PRIVACY_SENTENCE, locale) : '';
+const consentHtml = fillTemplate(consentTemplate + privacySentence, {
+  provider: escapeHtml(YOUTUBE.name),
+  company: escapeHtml(YOUTUBE.company),
+  privacyUrl: escapeHtml(privacyUrl),
+});
+
+const consent = props.consent ?? config.consent;
+const watch = watchUrl(id, start);
+const embed = embedUrl(id, { ...config.youtube.playerParams, ...props.params, start });
+const notice = t('notice');
+
+// --- Structured data ---------------------------------------------------------------
+const uploadDate = props.uploadDate ?? info?.uploadDate ?? null;
+const jsonLd =
+  (props.structuredData ?? config.structuredData) && uploadDate && poster && Astro.site
+    ? jsonForScript(
+        videoObject({
+          id,
+          name: title,
+          description: props.description ?? info?.description?.slice(0, 500) ?? title,
+          thumbnailUrl: new URL(poster.src, Astro.site).href,
+          uploadDate,
+          durationSeconds,
+        }),
+      )
+    : null;
+---
+
+<figure
+  class:list={['ace', { 'ace--portrait': portrait }, props.class]}
+  style={`--ace-aspect: ${aspect}`}
+  data-ace
+  data-ace-state="idle"
+  data-ace-embed={embed}
+  data-ace-consent={consent ? 'true' : 'false'}
+  data-ace-provider={YOUTUBE.id}
+  data-ace-key={consentStorageKey(config.consentKey, YOUTUBE)}
+  data-ace-iframe-title={t('iframeTitle', { title })}
+>
+  <div class="ace__frame">
+    {poster ? (
+      <img
+        class="ace__poster"
+        src={poster.src}
+        srcset={poster.srcSet.attribute || undefined}
+        sizes={poster.attributes.sizes}
+        width={poster.attributes.width}
+        height={poster.attributes.height}
+        loading={poster.attributes.loading}
+        decoding={poster.attributes.decoding}
+        fetchpriority={poster.attributes.fetchpriority}
+        alt={t('posterAlt', { title })}
+      />
+    ) : (
+      <div class="ace__poster ace__poster--empty" />
+    )}
+    <div class="ace__shade" aria-hidden="true"></div>
+    <div class="ace__top">
+      <p class="ace__title">{title}</p>
+      {channel && <p class="ace__channel">{channel}</p>}
+    </div>
+    <a class="ace__play" href={watch} target="_blank" rel="noopener noreferrer">
+      <span class="ace__play-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28" focusable="false">
+          <path d="M8.5 6.3v11.4c0 1.05 1.15 1.7 2.05 1.14l9.1-5.7c.84-.53.84-1.75 0-2.28l-9.1-5.7C9.65 4.6 8.5 5.25 8.5 6.3Z"></path>
+        </svg>
+      </span>
+      <span class="ace__sr">{t('playLabel', { title })}</span>
+    </a>
+    <div class="ace__bottom" aria-hidden={notice ? undefined : 'true'}>
+      {notice && <span class="ace__notice">{notice}</span>}
+      {showDuration && <span class="ace__duration">{formatDuration(durationSeconds!)}</span>}
+    </div>
+    {consent && (
+      <div class="ace__consent" role="group" aria-label={t('consentTitle')} hidden>
+        <p class="ace__consent-title">{t('consentTitle')}</p>
+        <p class="ace__consent-text" set:html={consentHtml} />
+        {config.rememberConsent && (
+          <label class="ace__remember">
+            <input type="checkbox" />
+            <span>{t('rememberLabel')}</span>
+          </label>
+        )}
+        <div class="ace__actions">
+          <button type="button" class="ace__btn ace__btn--primary" data-ace-load>
+            {t('loadLabel')}
+          </button>
+          <button type="button" class="ace__btn" data-ace-cancel>
+            {t('cancelLabel')}
+          </button>
+          <a class="ace__open" href={watch} target="_blank" rel="noopener noreferrer">
+            {t('openLabel')}
+          </a>
+        </div>
+      </div>
+    )}
+  </div>
+  {jsonLd && <script type="application/ld+json" is:inline set:html={jsonLd} />}
+</figure>
+
+<script>
+  import '../client/runtime.ts';
+</script>

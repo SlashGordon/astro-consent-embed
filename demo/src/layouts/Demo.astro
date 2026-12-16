@@ -1,0 +1,50 @@
+---
+interface Props {
+  title: string;
+  lang?: string;
+}
+const { title, lang = 'en' } = Astro.props;
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta
+      name="description"
+      content="Demo of astro-consent-embed: YouTube facades with build-time thumbnails and a consent panel."
+    />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a href="/">English</a> · <a href="/de/">Deutsch</a> · <a href="/privacy/">Privacy</a>
+      </nav>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+
+<style is:global>
+  body {
+    margin: 0 auto;
+    max-width: 52rem;
+    padding: 1.5rem 1rem 4rem;
+    font-family: system-ui, sans-serif;
+    line-height: 1.6;
+    color: #1d1d24;
+    background: #f6f6f8;
+  }
+  .grid {
+    display: grid;
+    gap: 1.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+  .grid .ace {
+    margin: 0;
+  }
+</style>

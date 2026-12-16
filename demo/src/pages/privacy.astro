@@ -1,0 +1,15 @@
+---
+import { ConsentRevoke } from 'astro-consent-embed/components';
+import Demo from '../layouts/Demo.astro';
+---
+
+<Demo title="Privacy policy (demo)">
+  <h1>Privacy policy</h1>
+  <h2 id="youtube">YouTube videos</h2>
+  <p>
+    Pages on this site show YouTube videos as a preview image hosted here. Your browser connects to
+    YouTube only after you click play and agree. If you ticked "always load", this button withdraws
+    that consent:
+  </p>
+  <ConsentRevoke />
+</Demo>
