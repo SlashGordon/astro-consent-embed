@@ -12,6 +12,8 @@ import { YouTube } from 'astro-consent-embed/components';
 <YouTube id="https://www.youtube.com/watch?v=aqz-KE-bpKQ" />
 ```
 
+I built it for the game trailers on [slashgordon.link](https://www.slashgordon.link/) and the explainer videos of [FusePlan](https://www.fuseplan.app/) and [PatioPlanner](https://www.patioplanner.app/). Those sites keep third-party requests behind a consent click, so a regular YouTube embed was not an option.
+
 ## Why not astro-embed or lite-youtube
 
 `@astro-community/astro-embed-youtube` and `lite-youtube-embed` make embeds fast, but they still contact Google before the visitor decides anything:
@@ -182,4 +184,4 @@ npm run check:privacy  # browser check of demo/dist (Playwright)
 
 ## License
 
-MIT
+[MIT](./LICENSE) © [SlashGordon](https://www.slashgordon.link).

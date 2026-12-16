@@ -16,7 +16,7 @@
     "dsgvo",
     "privacy"
   ],
-  "homepage": "https://github.com/SlashGordon/astro-consent-embed#readme",
+  "homepage": "https://www.slashgordon.link",
   "bugs": {
     "url": "https://github.com/SlashGordon/astro-consent-embed/issues"
   },
@@ -25,7 +25,7 @@
     "url": "git+https://github.com/SlashGordon/astro-consent-embed.git"
   },
   "license": "MIT",
-  "author": "SlashGordon",
+  "author": "SlashGordon (https://www.slashgordon.link)",
   "type": "module",
   "sideEffects": [
     "*.css",
