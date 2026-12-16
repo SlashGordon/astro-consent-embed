@@ -1,6 +1,6 @@
 {
   "name": "astro-consent-embed",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "GDPR-friendly YouTube embeds for Astro: the thumbnail, title and channel are fetched at build time and served from your own domain. YouTube loads only after the visitor agrees.",
   "keywords": [
     "astro",
